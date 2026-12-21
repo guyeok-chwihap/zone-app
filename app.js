@@ -1,6 +1,6 @@
 /**
  * 구역 취합 · 설치용 앱 껍데기
- * - 설치한 앱으로 열면: 바로 구글 웹앱으로 넘어간다.
+ * - 설치한 앱으로 열거나 컴퓨터에서 열면: 바로 구글 웹앱으로 넘어간다.
  * index.html 의 app.js / app.css 주소 끝 ?v= 숫자는 이 파일을 바꿀 때마다 올린다(휴대폰 캐시 무시용).
  * - 브라우저로 열면: 큰 [앱 설치] 버튼이 있는 첫 화면을 먼저 보여 준다.
  *   크롬(안드로이드 · PC)은 버튼 → 확인 한 번으로 설치된다.
@@ -13,6 +13,7 @@ const UA = navigator.userAgent;
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/.test(UA);
+const isDesktop = !isIos && !isAndroid; // 컴퓨터: 설치 화면 없이 바로 웹앱으로
 const IN_APP = [[/KAKAOTALK/i, '카카오톡'], [/NAVER\(inapp/i, '네이버'], [/Instagram/, '인스타그램'],
   [/FBAN|FBAV/, '페이스북'], [/\bLine\//, '라인'], [/BAND\//, '밴드'], [/DaumApps/, '다음']]
   .find(([re]) => re.test(UA))?.[1] || '';
@@ -80,5 +81,5 @@ function showLanding() {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.body.dataset.sw || 'sw.js').catch(() => {});
-if (isInstalled()) openWebApp();
+if (isInstalled() || isDesktop) openWebApp();
 else showLanding();
