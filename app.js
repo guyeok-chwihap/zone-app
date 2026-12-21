@@ -1,6 +1,6 @@
 /**
  * 구역 취합 · 설치용 앱 껍데기
- * - 설치한 앱으로 열면: 구글 웹앱을 화면 가득 바로 띄운다.
+ * - 설치한 앱으로 열면: 바로 구글 웹앱으로 넘어간다.
  * - 브라우저로 열면: 큰 [앱 설치] 버튼이 있는 첫 화면을 먼저 보여 준다.
  *   크롬(안드로이드 · PC)은 버튼 → 확인 한 번으로 설치된다.
  *   브라우저가 설치 버튼을 막는 곳(아이폰, 카카오톡 등)은 그 기기에 맞는 방법을 보여 준다.
@@ -16,13 +16,14 @@ const IN_APP = [[/KAKAOTALK/i, '카카오톡'], [/NAVER\(inapp/i, '네이버'], 
   [/FBAN|FBAV/, '페이스북'], [/\bLine\//, '라인'], [/BAND\//, '밴드'], [/DaumApps/, '다음']]
   .find(([re]) => re.test(UA))?.[1] || '';
 
-/** 웹앱 띄우기. app=1 이면 웹앱 쪽 "앱으로 설치" 버튼이 숨는다. */
+/**
+ * 웹앱으로 넘어가기. 휴대폰 앱 안에서는 구글이 다른 페이지 속(iframe)에 웹앱 띄우기를 거부해서
+ * (400 오류) 화면을 통째로 웹앱으로 옮긴다. app=1 이면 웹앱 쪽 "앱으로 설치" 버튼이 숨는다.
+ */
 function openWebApp() {
   const params = new URLSearchParams(document.body.dataset.params || '');
   params.set('app', '1');
-  $('landing').hidden = true;
-  $('app').hidden = false;
-  $('app').src = `${WEB_APP}?${params}`;
+  location.replace(`${WEB_APP}?${params}`);
 }
 
 /** 크롬이 설치 확인 창을 못 띄울 때 보여 줄 방법 */
