@@ -1,49 +1,82 @@
 /**
  * 구역 취합 · 설치용 앱 껍데기
- * 구글 웹앱을 화면 가득 띄우고, 설치할 수 있는 기기에서는 [설치] 버튼을 보여 준다.
- *   안드로이드 크롬 · PC 크롬: [설치] → 확인 한 번이면 앱으로 설치
- *   아이폰 사파리: 공유 → 홈 화면에 추가 (사파리는 설치 버튼을 막아 두어서 안내만 보여 줌)
+ * - 설치한 앱으로 열면: 구글 웹앱을 화면 가득 바로 띄운다.
+ * - 브라우저로 열면: 큰 [앱 설치] 버튼이 있는 첫 화면을 먼저 보여 준다.
+ *   크롬(안드로이드 · PC)은 버튼 → 확인 한 번으로 설치된다.
+ *   브라우저가 설치 버튼을 막는 곳(아이폰, 카카오톡 등)은 그 기기에 맞는 방법을 보여 준다.
  */
 const WEB_APP = 'https://script.google.com/macros/s/AKfycbyR_A-069KO1QhUF4ghxWJ2sZM6Hg44BMD2ytGbsJFHN9z88sNL2wu8rVvdM-iUe3Hf/exec';
 
 const $ = (id) => document.getElementById(id);
+const UA = navigator.userAgent;
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isIos = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(UA);
+const IN_APP = [[/KAKAOTALK/i, '카카오톡'], [/NAVER\(inapp/i, '네이버'], [/Instagram/, '인스타그램'],
+  [/FBAN|FBAV/, '페이스북'], [/\bLine\//, '라인'], [/BAND\//, '밴드'], [/DaumApps/, '다음']]
+  .find(([re]) => re.test(UA))?.[1] || '';
 
 /** 웹앱 띄우기. app=1 이면 웹앱 쪽 "앱으로 설치" 버튼이 숨는다. */
 function openWebApp() {
   const params = new URLSearchParams(document.body.dataset.params || '');
   params.set('app', '1');
+  $('landing').hidden = true;
+  $('app').hidden = false;
   $('app').src = `${WEB_APP}?${params}`;
 }
 
-function showBar(html) {
-  $('barText').innerHTML = html;
-  $('bar').hidden = false;
+/** 크롬이 설치 확인 창을 못 띄울 때 보여 줄 방법 */
+function manualSteps() {
+  const here = location.href;
+  if (IN_APP && isAndroid) {
+    const chrome = `intent://${here.replace(/^https:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end`;
+    return `지금 <b>${IN_APP}</b> 안에서 열려서 설치가 안 돼요.<a class="big" href="${chrome}">크롬으로 열기</a>`;
+  }
+  if (IN_APP === '카카오톡' && isIos) {
+    const safari = `kakaotalk://web/openExternal?url=${encodeURIComponent(here)}`;
+    return `지금 <b>카카오톡</b> 안에서 열려서 설치가 안 돼요.<a class="big" href="${safari}">사파리로 열기</a>`;
+  }
+  if (IN_APP) return `지금 <b>${IN_APP}</b> 안에서 열려서 설치가 안 돼요. 주소를 복사해 ${isIos ? '사파리' : '크롬'}에서 열어 주세요.`;
+  if (isIos) return '아래쪽 <b>공유 버튼</b>(네모에 화살표, 안 보이면 <b>⋯</b> 먼저) → <b>홈 화면에 추가</b> → <b>추가</b>를 누르면 돼요.';
+  if (/SamsungBrowser/.test(UA)) return '아래 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르면 돼요. 크롬에서 열면 버튼 한 번으로 설치돼요.';
+  if (isAndroid) return '크롬 <b>⋮</b> 메뉴 → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b> → <b>설치</b>)를 누르면 돼요.';
+  return '주소창 오른쪽 <b>설치 아이콘</b>(또는 <b>⋮</b> → <b>저장 및 공유</b> → <b>앱 설치</b>)을 누르면 돼요.';
 }
 
-/** 설치 버튼 (크롬이 설치할 수 있다고 알려 줄 때만) */
-function setUpInstall() {
-  if (isInstalled()) return;
-  let prompt = null;
+function showLanding() {
+  let installPrompt = null;
+  $('landing').hidden = false;
+
   addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
-    prompt = e;
-    $('barBtn').hidden = false;
-    showBar('📲 앱으로 설치하면 바로 열 수 있어요.');
+    installPrompt = e;
+    $('howto').hidden = true;
   });
-  $('barBtn').onclick = async () => {
-    if (!prompt) return;
-    prompt.prompt();
-    await prompt.userChoice;
-    prompt = null;
-    $('bar').hidden = true;
+  addEventListener('appinstalled', () => {
+    $('installBtn').hidden = true;
+    $('howto').hidden = false;
+    $('howto').innerHTML = '✅ 설치됐어요! 홈 화면의 <b>구역 취합</b> 아이콘으로 열어 주세요.';
+  });
+
+  $('installBtn').onclick = async () => {
+    if (!installPrompt) {
+      $('howto').innerHTML = manualSteps();
+      $('howto').hidden = false;
+      return;
+    }
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
   };
-  addEventListener('appinstalled', () => { $('bar').hidden = true; });
-  if (isIos()) showBar('📲 아래 <b>공유</b> → <b>홈 화면에 추가</b>를 누르면 앱으로 설치돼요.');
+  $('openWeb').onclick = (e) => { e.preventDefault(); openWebApp(); };
+
+  // 크롬이 바로 설치 못 하는 곳은 방법을 처음부터 보여 준다
+  if (IN_APP || isIos) {
+    $('howto').innerHTML = manualSteps();
+    $('howto').hidden = false;
+  }
 }
 
-$('barClose').onclick = () => { $('bar').hidden = true; };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.body.dataset.sw || 'sw.js');
-openWebApp();
-setUpInstall();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register(document.body.dataset.sw || 'sw.js').catch(() => {});
+if (isInstalled()) openWebApp();
+else showLanding();

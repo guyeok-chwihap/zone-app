@@ -1,12 +1,17 @@
-html, body { margin: 0; height: 100%; background: #f4f6f5; }
+html, body { margin: 0; height: 100%; background: #f4f6f5; color: #1d2422;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
 #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
-#bar {
-  position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 1;
-  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px;
-  background: #1d2422; color: #fff; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
-}
-#bar[hidden] { display: none; }
-#barText { flex: 1; min-width: 0; }
-#barBtn { padding: 8px 16px; border: 0; border-radius: 10px; background: #2f6f5e; color: #fff; font: inherit; font-weight: 700; }
-#barClose { padding: 4px 8px; border: 0; background: none; color: #fff; font-size: 18px; opacity: .7; }
+[hidden] { display: none !important; }
+
+/* 설치 첫 화면 */
+#landing { box-sizing: border-box; min-height: 100%; max-width: 420px; margin: 0 auto;
+  padding: calc(48px + env(safe-area-inset-top)) 24px 32px;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.logo { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 20px rgba(47, 111, 94, .25); }
+#landing h1 { margin: 6px 0 0; font-size: 26px; }
+#landing p { margin: 0; color: #66716d; }
+.big { box-sizing: border-box; display: block; width: 100%; padding: 16px; margin-top: 8px; border: 0; border-radius: 14px;
+  background: #2f6f5e; color: #fff; font: inherit; font-size: 18px; font-weight: 700; text-decoration: none; cursor: pointer; }
+#howto { width: 100%; box-sizing: border-box; padding: 14px; border-radius: 12px; background: #fff;
+  border: 1px solid #e2e7e5; font-size: 15px; text-align: left; }
+#openWeb { margin-top: 8px; color: #66716d; font-size: 14px; }
